@@ -10,9 +10,8 @@ struct GymLogWatchApp: App {
             NavigationStack {
                 // Today's routines first.
                 List(store.data.routines.filter(\.isToday) + store.data.routines.filter { !$0.isToday }) { routine in
-                    NavigationLink {
-                        WorkoutView(routine: routine)
-                    } label: {
+                    // Value-based, so the workout screen is only built when a routine is opened.
+                    NavigationLink(value: routine) {
                         VStack(alignment: .leading) {
                             Text(routine.name).font(.headline)
                             Text(routine.isToday ? "Today · \(routine.exercises.count) exercises" : "\(routine.exercises.count) exercises")
@@ -28,6 +27,7 @@ struct GymLogWatchApp: App {
                     }
                 }
                 .navigationTitle("GymLog")
+                .navigationDestination(for: Routine.self) { WorkoutView(routine: $0) }
             }
             .environment(store)
         }

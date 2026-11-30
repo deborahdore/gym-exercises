@@ -77,7 +77,6 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "B121509998DF0A47D4E3FC9D"
             BuildableName = "GymLogWatch.app"
-            BlueprintName = "GymLogWatch"
             ReferencedContainer = "container:GymLog.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -111,7 +110,6 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "071FF3AD34E62089B3456D5B"
             BuildableName = "GymLogWidget.appex"
-            BlueprintName = "GymLogWidget"
             ReferencedContainer = "container:GymLog.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>

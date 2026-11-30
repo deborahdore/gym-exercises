@@ -125,13 +125,18 @@ let catalog: [CatalogExercise] = [
     x("trx_plank", "TRX Plank", "Core", "TRX", 30),
 ]
 
-// Reads a figure from the device, or fetches it from GitHub the first time.
-func figure(_ id: String) async -> UIImage? {
-    // The folder name changes when the figures are redrawn, so devices fetch the new ones.
-    let folder = URL.applicationSupportDirectory.appending(path: "figures-3")
+// The folder name changes when the figures are redrawn, so devices fetch the new ones.
+// A global is set up once, on first use, so the old folders are removed only then.
+private let figureFolder: URL = {
     for old in ["figures", "figures-2"] {
         try? FileManager.default.removeItem(at: URL.applicationSupportDirectory.appending(path: old))
     }
+    return URL.applicationSupportDirectory.appending(path: "figures-3")
+}()
+
+// Reads a figure from the device, or fetches it from GitHub the first time.
+func figure(_ id: String) async -> UIImage? {
+    let folder = figureFolder
     let file = folder.appending(path: "\(id).png")
     if let data = try? Data(contentsOf: file) { return UIImage(data: data) }
     // The system's own HTTP cache is skipped: it kept serving the previous drawing of a figure.

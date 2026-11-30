@@ -4,7 +4,9 @@ import HealthKit
 // whole workout, so the rest timer still buzzes with the wrist down. It also saves the
 // workout to Health. If it cannot start, the app works the same but only buzzes while on screen.
 final class WorkoutSession {
-    private let health = HKHealthStore()
+    // One store for the whole app: a WorkoutView (and so a WorkoutSession) is created often,
+    // and making an HKHealthStore each time is slow.
+    private static let health = HKHealthStore()
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
 
@@ -17,10 +19,10 @@ final class WorkoutSession {
             // The builder only saves the samples it may write: without these the workout lands in
             // Fitness with no calories or heart rate.
             let samples: Set<HKSampleType> = [HKQuantityType(.activeEnergyBurned), HKQuantityType(.basalEnergyBurned), HKQuantityType(.heartRate)]
-            try await health.requestAuthorization(toShare: samples.union([HKObjectType.workoutType()]), read: samples)
-            let session = try HKWorkoutSession(healthStore: health, configuration: configuration)
+            try await WorkoutSession.health.requestAuthorization(toShare: samples.union([HKObjectType.workoutType()]), read: samples)
+            let session = try HKWorkoutSession(healthStore: WorkoutSession.health, configuration: configuration)
             let builder = session.associatedWorkoutBuilder()
-            builder.dataSource = HKLiveWorkoutDataSource(healthStore: health, workoutConfiguration: configuration)
+            builder.dataSource = HKLiveWorkoutDataSource(healthStore: WorkoutSession.health, workoutConfiguration: configuration)
             self.session = session
             self.builder = builder
             session.startActivity(with: .now)

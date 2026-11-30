@@ -22,7 +22,7 @@ app to run the workout (phone stays in the locker) and a programmable rest timer
   direction of the effort, and the trained muscles in orange.
   The figures are drawn by `python3 catalog/figures.py` (needs Pillow); to add an exercise,
   add a pose there and a line in `Catalog.swift` with the same id. After redrawing existing
-  figures, rename the cache folder in `figure()` so devices download them again.
+  figures, rename the cache folder in `figureFolder` (`Catalog.swift`) so devices download them again.
 - **Apple Watch** (`GymLogWatch/`): pick a routine (today's is listed first), then for each
   exercise it shows set number, reps and weight. "Set done" starts the rest countdown
   programmed for that exercise (+15 s / Skip), a haptic marks the end and the next set
