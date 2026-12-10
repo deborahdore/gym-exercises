@@ -34,6 +34,7 @@ struct ExercisePicker: View {
     var body: some View {
         let mine = mine
         let shown = shown
+        let name = search.trimmingCharacters(in: .whitespacesAndNewlines)
         NavigationStack {
             List {
                 ForEach(muscles, id: \.self) { group in
@@ -45,8 +46,8 @@ struct ExercisePicker: View {
                     }
                 }
                 Section {
-                    Button(search.isEmpty ? "Create a custom exercise" : "Create “\(search)”", systemImage: "plus") {
-                        add(picked + [Exercise(name: search)])
+                    Button(name.isEmpty ? "Create a custom exercise" : "Create “\(name)”", systemImage: "plus") {
+                        add(picked + [Exercise(name: name)])
                         dismiss()
                     }
                 } footer: {

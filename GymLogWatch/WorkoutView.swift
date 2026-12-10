@@ -18,7 +18,6 @@ struct WorkoutView: View {
     @State private var showExercises = false
     @State private var page = 1              // 0 figure, 1 workout, 2 details
     @State private var editing = false
-    @State private var session = WorkoutSession()
     @State private var askStart = true       // asked when the routine opens
     @State private var askFinish = false     // asked when going back
 
@@ -66,10 +65,16 @@ struct WorkoutView: View {
                 exercises[index] = edited
                 setNumber = min(setNumber, edited.sets)
                 store.update(edited)
+                // Resting after what is now the last set: the exercise is over.
+                if phase == .rest, circuit.count == 1, setNumber >= edited.sets {
+                    end = nil
+                    weight = edited.weight
+                    phase = .review
+                }
             }
         }
         .alert("Start workout?", isPresented: $askStart) {
-            Button("Start") { Task { await session.start() } }
+            Button("Start") { Task { await WorkoutSession.shared.start() } }
             Button("Not now", role: .cancel) { dismiss() }
         }
         .alert("Finish workout?", isPresented: $askFinish) {
@@ -83,7 +88,6 @@ struct WorkoutView: View {
             WKInterfaceDevice.current().play(.notification)
             if phase == .timing { finishSet() } else { nextSet() }
         }
-        .onDisappear { Task { await session.stop() } }
     }
 
     private var main: some View {
@@ -213,14 +217,14 @@ struct WorkoutView: View {
     private func finish() {
         end = nil
         Task {
-            await session.stop()
+            await WorkoutSession.shared.stop()
             dismiss()
         }
     }
 
     private func start(_ i: Int) {
         end = nil
-        index = i
+        index = exercises.circuit(at: i).lowerBound   // a circuit always starts from its first exercise
         setNumber = 1
         phase = .work
         page = 1

@@ -27,6 +27,28 @@ extension Array where Element == Exercise {
         while last + 1 < count, self[last + 1].circuit == id { last += 1 }
         return first..<last + 1
     }
+
+    // Moving, deleting or taking an exercise out of a circuit can leave a circuit with a single
+    // exercise, or split it into two parts with the same id, whose rounds and rest would then keep
+    // changing together. A lone exercise becomes a normal one; a second part gets its own id.
+    func tidiedCircuits() -> [Exercise] {
+        var result = self, seen: Set<UUID> = []
+        var i = 0
+        while i < result.count {
+            let run = result.circuit(at: i)
+            if let id = result[i].circuit {
+                if run.count == 1 {
+                    result[i].circuit = nil
+                } else if seen.contains(id) {
+                    let new = UUID()
+                    for j in run { result[j].circuit = new }
+                }
+                seen.insert(id)
+            }
+            i = run.upperBound
+        }
+        return result
+    }
 }
 
 struct Routine: Codable, Identifiable, Hashable {
@@ -34,6 +56,9 @@ struct Routine: Codable, Identifiable, Hashable {
     var name = ""
     var weekdays: [Int] = []   // Calendar weekdays, 1 = Sunday
     var exercises: [Exercise] = []
+
+    var title: String { name.isEmpty ? "New routine" : name }
+    var isEmpty: Bool { name.isEmpty && weekdays.isEmpty && exercises.isEmpty }
 
     // Rough length of the session: about 40 s of work per set, plus the rests.
     var minutes: Int {

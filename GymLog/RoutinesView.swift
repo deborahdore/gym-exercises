@@ -12,7 +12,7 @@ struct RoutinesView: View {
                     NavigationLink(value: routine.id) {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(routine.name.isEmpty ? "New routine" : routine.name).font(.headline)
+                                Text(routine.title).font(.headline)
                                 Text([routine.days, "\(routine.exercises.count) exercises", routine.exercises.isEmpty ? "" : "about \(routine.minutes) min"].filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(.subheadline)
                                     .foregroundStyle(Color.secondary)
@@ -38,6 +38,13 @@ struct RoutinesView: View {
                 }
             }
             .navigationTitle("Routines")
+            // A routine added and left untouched is dropped on the way back, so it does not show
+            // up nameless on the watch.
+            .onChange(of: path) {
+                if path.isEmpty, store.data.routines.contains(where: \.isEmpty) {
+                    store.data.routines.removeAll(where: \.isEmpty)
+                }
+            }
             .navigationDestination(for: UUID.self) { id in
                 if let routine = $store.data.routines.first(where: { $0.wrappedValue.id == id }) {
                     RoutineEditor(routine: routine)
@@ -130,7 +137,7 @@ struct RoutineEditor: View {
                 }
             }
         }
-        .navigationTitle(routine.name.isEmpty ? "New routine" : routine.name)
+        .navigationTitle(routine.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { EditButton() }

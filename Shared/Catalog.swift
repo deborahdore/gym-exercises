@@ -134,11 +134,23 @@ private let figureFolder: URL = {
     return URL.applicationSupportDirectory.appending(path: "figures-3")
 }()
 
-// Reads a figure from the device, or fetches it from GitHub the first time.
+// Figures already read, so a row scrolled back into view shows its figure at once.
+private let figureCache = NSCache<NSString, UIImage>()
+
+func cachedFigure(_ id: String?) -> UIImage? {
+    id.flatMap { figureCache.object(forKey: $0 as NSString) }
+}
+
+// Reads a figure from memory or the device, or fetches it from GitHub the first time.
+// A file that cannot be read as an image is fetched again.
 func figure(_ id: String) async -> UIImage? {
+    if let image = cachedFigure(id) { return image }
     let folder = figureFolder
     let file = folder.appending(path: "\(id).png")
-    if let data = try? Data(contentsOf: file) { return UIImage(data: data) }
+    if let data = try? Data(contentsOf: file), let image = UIImage(data: data) {
+        figureCache.setObject(image, forKey: id as NSString)
+        return image
+    }
     // The system's own HTTP cache is skipped: it kept serving the previous drawing of a figure.
     guard let url = URL(string: "https://raw.githubusercontent.com/deborahdore/gym-exercises/main/catalog/images/\(id).png"),
           let (data, response) = try? await URLSession.shared.data(for: URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData)),
@@ -146,6 +158,7 @@ func figure(_ id: String) async -> UIImage? {
           let image = UIImage(data: data) else { return nil }
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     try? data.write(to: file, options: .atomic)
+    figureCache.setObject(image, forKey: id as NSString)
     return image
 }
 
@@ -154,6 +167,11 @@ func figure(_ id: String) async -> UIImage? {
 struct ExerciseFigure: View {
     var id: String?
     @State private var image: UIImage?
+
+    init(id: String?) {
+        self.id = id
+        _image = State(initialValue: cachedFigure(id))
+    }
 
     var body: some View {
         ZStack {
@@ -168,7 +186,9 @@ struct ExerciseFigure: View {
         .clipShape(.rect(cornerRadius: 10))
         .accessibilityHidden(true)
         .task(id: id) {
-            guard let id else { image = nil; return }
+            // Never the previous exercise's figure while the new one loads.
+            image = cachedFigure(id)
+            guard let id, image == nil else { return }
             image = await figure(id)
         }
     }

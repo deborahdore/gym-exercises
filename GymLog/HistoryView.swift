@@ -19,7 +19,7 @@ struct HistoryView: View {
                         ExerciseFigure(id: figures[entries.last!.exerciseID] ?? nil).frame(width: 52)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(entries.last!.name)
-                            Text("\(entries.first!.weight.formatted()) → \(entries.last!.weight.formatted()) kg · \(entries.count) sessions")
+                            Text("\(entries.first!.weight.formatted()) → \(entries.last!.weight.formatted()) kg · \(entries.count == 1 ? "1 session" : "\(entries.count) sessions")")
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
                         Spacer()

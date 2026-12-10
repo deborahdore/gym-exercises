@@ -11,11 +11,21 @@ final class Store: NSObject, WCSessionDelegate {
     var data = GymData()
 
     @ObservationIgnored private let url = URL.documentsDirectory.appending(path: "gym.json")
+    @ObservationIgnored private var saved: Data?                 // what was last written, so unchanged data is not written again
+    @ObservationIgnored private var pending: Task<Void, Never>?  // a save waiting for the typing to pause
 
     override init() {
         super.init()
-        if let saved = try? Data(contentsOf: url), let decoded = try? JSONDecoder().decode(GymData.self, from: saved) {
-            data = decoded
+        if let stored = try? Data(contentsOf: url) {
+            if let decoded = try? JSONDecoder().decode(GymData.self, from: stored) {
+                data = decoded
+            } else {
+                // Data that no longer decodes (e.g. after a change to the models) is set aside, instead
+                // of being overwritten by an empty store at the next save.
+                let backup = url.deletingLastPathComponent().appending(path: "gym-\(Int(Date().timeIntervalSince1970)).json")
+                try? FileManager.default.moveItem(at: url, to: backup)
+                print("Could not read the saved data, kept it as", backup.lastPathComponent)
+            }
         }
         if WCSession.isSupported() {
             WCSession.default.delegate = self
@@ -23,11 +33,43 @@ final class Store: NSObject, WCSessionDelegate {
         }
     }
 
+    // Writes the data and, on the phone, sends the routines to the watch. Nothing is done when
+    // the data has not changed since the last save.
     func save() {
-        try? JSONEncoder().encode(data).write(to: url, options: .atomic)
+        pending?.cancel()
+        pending = nil
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys   // stable bytes, so unchanged data is recognised
+        guard let encoded = try? encoder.encode(data), encoded != saved else { return }
+        do {
+            try encoded.write(to: url, options: .atomic)
+            saved = encoded
+        } catch {
+            print("Could not save:", error)
+        }
         #if os(iOS)
         push()
         #endif
+    }
+
+    // Every keystroke in an editor changes the routines: they are saved, and sent to the watch,
+    // once the typing pauses.
+    func saveSoon() {
+        pending?.cancel()
+        pending = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            self.save()
+        }
+    }
+
+    // Called on the phone whenever the routines change.
+    func routinesChanged() {
+        for r in data.routines.indices {
+            let tidy = data.routines[r].exercises.tidiedCircuits()
+            if tidy != data.routines[r].exercises { data.routines[r].exercises = tidy }
+        }
+        saveSoon()
     }
 
     func record(_ entry: LogEntry) {
